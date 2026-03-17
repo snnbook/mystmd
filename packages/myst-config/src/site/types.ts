@@ -30,6 +30,8 @@ export type SiteConfig = SiteFrontmatter & {
   actions?: SiteAction[];
   domains?: string[];
   template?: string;
+  /** Raw HTML strings to inject into the <head> of every page */
+  head?: string[];
 };
 
 export type SiteExport = {
@@ -83,4 +85,6 @@ export type SiteManifest = Omit<SiteFrontmatter, 'parts'> & {
   favicon?: string;
   template?: string;
   parts?: FrontmatterParts;
+  /** Raw HTML strings to inject into the <head> of every page */
+  head?: string[];
 };

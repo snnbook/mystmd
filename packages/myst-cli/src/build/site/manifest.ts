@@ -392,5 +392,8 @@ export async function getSiteManifest(
     actions: actions || [],
     projects: siteProjects,
   };
+  if (siteConfig.head) {
+    manifest.head = siteConfig.head;
+  }
   return manifest;
 }
