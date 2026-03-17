@@ -202,6 +202,13 @@ export async function buildHtml(session: ISession, opts: StartOptions) {
   // We need to go through and change all links to the right folder
   rewriteAssetsFolder(htmlDir, baseurl);
 
+  // Copy project _static/ directory into the HTML output
+  const staticDir = path.join(session.sourcePath(), '_static');
+  if (fs.existsSync(staticDir)) {
+    fs.copySync(staticDir, path.join(htmlDir, '_static'));
+    session.log.info('Copied _static/ directory to HTML output');
+  }
+
   // Explicitly close the process as the web server doesn't always stop?
   process.exit(0);
 }

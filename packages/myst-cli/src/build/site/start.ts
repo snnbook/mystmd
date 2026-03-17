@@ -1,6 +1,7 @@
 import chalk from 'chalk';
 import cors from 'cors';
 import express from 'express';
+import { existsSync } from 'node:fs';
 import getPort, { portNumbers } from 'get-port';
 import { makeExecutable, killProcessTree } from 'myst-cli-utils';
 import type child_process from 'child_process';
@@ -51,6 +52,12 @@ export async function startContentServer(session: ISession, opts?: ServerOptions
     });
   });
   app.use('/', express.static(session.publicPath()));
+  // Serve project _static/ directory for custom assets (CSS, JS, images, etc.)
+  const staticDir = join(session.sourcePath(), '_static');
+  if (existsSync(staticDir)) {
+    app.use('/_static', express.static(staticDir, { maxAge: '1h' }));
+    session.log.debug(`Serving custom static files from ${staticDir}`);
+  }
   app.use('/content', express.static(session.contentPath()));
   app.use('/config.json', express.static(join(session.sitePath(), 'config.json')));
   app.use('/objects.inv', express.static(join(session.sitePath(), 'objects.inv')));
