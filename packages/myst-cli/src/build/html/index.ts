@@ -11,6 +11,7 @@ import pLimit from 'p-limit';
 import { fetchWithRetry } from '../../utils/fetchWithRetry.js';
 import { selectors } from '../../store/index.js';
 import type { LocalProjectPage } from '../../project/types.js';
+import type { SiteConfig } from 'myst-config';
 
 const limitConnections = pLimit(5);
 
@@ -97,6 +98,24 @@ function rewriteAssetsFolder(directory: string, baseurl?: string): void {
       `${baseurl || ''}/build/`,
     );
     fs.writeFileSync(file, modified);
+  });
+}
+
+/**
+ * Inject custom HTML tags into the <head> of all HTML files in a directory
+ */
+function injectHeadTags(directory: string, headTags: string[]): void {
+  const injection = headTags.join('\n  ');
+  fs.readdirSync(directory).forEach((filename) => {
+    const file = path.join(directory, filename);
+    if (fs.statSync(file).isDirectory()) {
+      injectHeadTags(file, headTags);
+      return;
+    }
+    if (path.extname(file) !== '.html') return;
+    const data = fs.readFileSync(file).toString();
+    if (!data.includes('</head>')) return;
+    fs.writeFileSync(file, data.replace('</head>', `  ${injection}\n</head>`));
   });
 }
 
@@ -201,6 +220,15 @@ export async function buildHtml(session: ISession, opts: StartOptions) {
 
   // We need to go through and change all links to the right folder
   rewriteAssetsFolder(htmlDir, baseurl);
+
+  // Inject custom <head> tags from site config into all HTML files
+  const siteConfig = selectors.selectCurrentSiteConfig(
+    session.store.getState(),
+  ) as SiteConfig | undefined;
+  if (siteConfig?.head?.length) {
+    injectHeadTags(htmlDir, siteConfig.head);
+    session.log.info(`Injected ${siteConfig.head.length} custom <head> tag(s) into HTML output`);
+  }
 
   // Explicitly close the process as the web server doesn't always stop?
   process.exit(0);

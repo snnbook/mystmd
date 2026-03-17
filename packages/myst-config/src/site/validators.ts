@@ -20,7 +20,7 @@ import {
 import type { SiteAction, SiteConfig, SiteNavItem, SiteProject } from './types.js';
 
 export const SITE_CONFIG_KEYS = {
-  optional: [...SITE_FRONTMATTER_KEYS, 'projects', 'nav', 'actions', 'domains', 'template'],
+  optional: [...SITE_FRONTMATTER_KEYS, 'projects', 'nav', 'actions', 'domains', 'template', 'head'],
   alias: FRONTMATTER_ALIASES,
 };
 
@@ -144,6 +144,15 @@ export function validateSiteConfigKeys(
   }
   if (defined(value.template)) {
     output.template = validateString(value.template, incrementOptions('template', opts));
+  }
+  if (defined(value.head)) {
+    output.head = validateList(
+      value.head,
+      incrementOptions('head', opts),
+      (item, index) => {
+        return validateString(item, incrementOptions(`head.${index}`, opts));
+      },
+    );
   }
   return output;
 }
